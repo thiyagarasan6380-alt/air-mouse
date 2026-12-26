@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+  <defs>
+    <radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="900" height="320" rx="28" fill="#050505"/>
+  <circle cx="450" cy="160" r="220" fill="url(#g)"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".10">
+    <circle cx="450" cy="160" r="70"/><circle cx="450" cy="160" r="115"/><circle cx="450" cy="160" r="150"/>
+  </g>
+  <text x="450" y="135" font-size="46" fill="#fff">Point, tap and present</text>
+  <text x="450" y="182" font-size="34" fill="#8e8e93">from your phone</text>
+  <rect x="290" y="220" width="150" height="44" rx="22" fill="#fff"/>
+  <text x="365" y="248" font-size="17" fill="#000">Air mouse</text>
+  <rect x="460" y="220" width="150" height="44" rx="22" fill="#141416" stroke="#3a3a3c"/>
+  <text x="535" y="248" font-size="17" fill="#fff">Trackpad</text>
+</svg>
