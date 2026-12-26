@@ -85,7 +85,10 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 status = "Connected to ${current.name}"
             } else {
                 val last = getPreferences(0).getString("last", null)
-                (device ?: paired.find { it.address == last })?.let { h.connect(it) }
+                (device ?: paired.find { it.address == last })?.let {
+                    if (h.getDevicesMatchingConnectionStates(
+                            intArrayOf(BluetoothProfile.STATE_CONNECTING)).isEmpty()) h.connect(it)
+                }
             }
         }
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
@@ -108,9 +111,10 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private fun startHid() {
         val bt = adapter
-        if (bt == null || !bt.isEnabled) { status = "Turn on Bluetooth, then reopen the app"; return }
+        if (bt == null || !bt.isEnabled) { starting = false; status = "Turn on Bluetooth, then reopen the app"; return }
         val supported = bt.getProfileProxy(this, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                starting = false
                 val device = proxy as BluetoothHidDevice
                 hid = device
                 val sdp = BluetoothHidDeviceAppSdpSettings("Air Mouse", "Presenter remote",
@@ -120,21 +124,25 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             }
             override fun onServiceDisconnected(profile: Int) { hid = null; host = null }
         }, BluetoothProfile.HID_DEVICE)
-        if (!supported) status = "This phone does not support Bluetooth mouse mode"
+        if (!supported) { starting = false; status = "This phone does not support Bluetooth mouse mode" }
     }
 
     private val handler = Handler(Looper.getMainLooper())
     private var ready = false
+    private var starting = false
+    private var lastSent = 0L
     private var tries = 0
     private val watchdog = Runnable {
         if (ready) return@Runnable
-        if (tries++ < 3) restartHid()
+        if (tries++ < 3) { starting = false; restartHid() }
         else status = "Bluetooth stuck. Turn it off and on, then tap here"
     }
 
     private fun restartHid() {
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(
                 Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        if (starting) return
+        starting = true
         closeHid()
         status = "Starting Bluetooth…"
         handler.removeCallbacks(watchdog)
@@ -168,6 +176,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private fun move(x: Float, y: Float) {
         restX += x
         restY += y
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastSent < 12) return
+        lastSent = now
         val dx = restX.toInt().coerceIn(-127, 127)
         val dy = restY.toInt().coerceIn(-127, 127)
         if (dx != 0 || dy != 0) { mouse(dx, dy); restX -= dx; restY -= dy }
@@ -239,7 +250,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 Image(painterResource(R.drawable.air_mouse_icon_rounded), "Logo", Modifier.size(36.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(status, color = Color.White, fontSize = 13.sp,
-                    modifier = Modifier.clickable { tries = 0; restartHid() })
+                    modifier = Modifier.clickable { tries = 0; starting = false; restartHid() })
             }
 
             if (host == null) {
