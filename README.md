@@ -22,6 +22,8 @@ No Wi-Fi, no cables and no software on the computer.
 
 ## Features
 
+- **Trackpad mode:** move, tap, two-finger scroll and right-click
+
 - **Point and tilt** to move the cursor using the phone's gyroscope
 - **Slide controls:** previous, next, start, black screen and end
 - **Laser pointer** shortcut for PowerPoint
