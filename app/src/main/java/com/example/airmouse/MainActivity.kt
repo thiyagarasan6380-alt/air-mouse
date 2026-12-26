@@ -93,18 +93,20 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             status = "Turn on Bluetooth, then reopen the app"
             return
         }
-        bt.getProfileProxy(this, object : BluetoothProfile.ServiceListener {
+        val supported = bt.getProfileProxy(this, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 val device = proxy as BluetoothHidDevice
                 hid = device
                 val sdp = BluetoothHidDeviceAppSdpSettings(
                     "Air Mouse", "Presenter remote", "Thiyagarasan",
                     BluetoothHidDevice.SUBCLASS1_COMBO, DESCRIPTOR)
-                device.registerApp(sdp, null, null, mainExecutor, callback)
+                if (!device.registerApp(sdp, null, null, mainExecutor, callback))
+                    status = "Phone refused mouse registration"
             }
 
             override fun onServiceDisconnected(profile: Int) { hid = null; host = null }
         }, BluetoothProfile.HID_DEVICE)
+        if (!supported) status = "This phone does not support Bluetooth mouse mode"
     }
 
     private fun refreshPaired() {
