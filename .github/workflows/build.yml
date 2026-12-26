@@ -1,5 +1,11 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,8 +18,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Restore signing key
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/app.keystore"
       - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: air-mouse-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/app.keystore
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk air-mouse.apk
+          gh release create "v1.${{ github.run_number }}" air-mouse.apk \
+            --title "Air Mouse v1.${{ github.run_number }}" --generate-notes --latest

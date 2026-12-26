@@ -13,6 +13,11 @@ No Wi-Fi, no cables and no software on the computer.
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
 ![Build APK](https://github.com/thiyagarasan6380-alt/air-mouse/actions/workflows/build.yml/badge.svg)
 
+
+[![Download APK](https://img.shields.io/badge/Download-APK-000000?style=for-the-badge&logo=android&logoColor=white)](https://github.com/thiyagarasan6380-alt/air-mouse/releases/latest/download/air-mouse.apk)
+
+[![Latest version](https://img.shields.io/github/v/release/thiyagarasan6380-alt/air-mouse?label=Latest%20version)](https://github.com/thiyagarasan6380-alt/air-mouse/releases/latest)
+
 </div>
 
 ## Features
@@ -29,11 +34,10 @@ The app uses Android's `BluetoothHidDevice` API, so the computer sees the phone 
 
 ## Install
 
-1. Open the [Actions tab](https://github.com/thiyagarasan6380-alt/air-mouse/actions) and select the latest successful build.
-2. Download the `air-mouse-apk` artifact (requires a GitHub login) and unzip it.
-3. Install `app-debug.apk` on your phone and allow installs from unknown sources.
+1. On your phone, [download the latest APK](https://github.com/thiyagarasan6380-alt/air-mouse/releases/latest/download/air-mouse.apk).
+2. Open the file and allow installs from unknown sources.
 
-> Each build is signed with a new debug key, so uninstall the old version before updating.
+To update, download it again and install over the old version. [All versions](https://github.com/thiyagarasan6380-alt/air-mouse/releases).
 
 ## Connect
 
