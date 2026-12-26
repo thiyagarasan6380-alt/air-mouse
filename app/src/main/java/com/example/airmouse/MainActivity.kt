@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.hardware.*
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -66,17 +68,29 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     private val permissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-            if (r.values.all { it }) startHid() else status = "Allow Nearby devices in app settings"
+            if (r.values.all { it }) restartHid() else status = "Allow Nearby devices in app settings"
         }
 
     private val callback = object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(device: BluetoothDevice?, registered: Boolean) {
             status = if (registered) "Ready. Pair or pick your laptop." else "HID mouse mode not accepted"
+            ready = registered
             refreshPaired()
+            val h = hid
+            if (!registered || h == null) return
+            handler.removeCallbacks(watchdog)
+            val current = h.connectedDevices.firstOrNull()
+            if (current != null) {
+                host = current
+                status = "Connected to ${current.name}"
+            } else {
+                val last = getPreferences(0).getString("last", null)
+                (device ?: paired.find { it.address == last })?.let { h.connect(it) }
+            }
         }
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
             when (state) {
-                BluetoothProfile.STATE_CONNECTED -> { host = device; status = "Connected to ${device.name}" }
+                BluetoothProfile.STATE_CONNECTED -> { getPreferences(0).edit().putString("last", device.address).apply(); host = device; status = "Connected to ${device.name}" }
                 BluetoothProfile.STATE_CONNECTING -> status = "Connecting…"
                 BluetoothProfile.STATE_DISCONNECTED -> { host = null; status = "Disconnected" }
             }
@@ -90,7 +104,6 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) { Screen() } }
         if (Build.VERSION.SDK_INT >= 31) permissions.launch(arrayOf(
             Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE))
-        else startHid()
     }
 
     private fun startHid() {
@@ -108,6 +121,32 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             override fun onServiceDisconnected(profile: Int) { hid = null; host = null }
         }, BluetoothProfile.HID_DEVICE)
         if (!supported) status = "This phone does not support Bluetooth mouse mode"
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var ready = false
+    private var tries = 0
+    private val watchdog = Runnable {
+        if (ready) return@Runnable
+        if (tries++ < 3) restartHid()
+        else status = "Bluetooth stuck. Turn it off and on, then tap here"
+    }
+
+    private fun restartHid() {
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(
+                Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        closeHid()
+        status = "Starting Bluetooth…"
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed(watchdog, 4000)
+        startHid()
+    }
+
+    private fun closeHid() {
+        hid?.let { it.unregisterApp(); adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, it) }
+        hid = null
+        host = null
+        ready = false
     }
 
     private fun refreshPaired() {
@@ -141,6 +180,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        if (!ready) { tries = 0; restartHid() }
         val gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         if (gyro != null) sensors.registerListener(this, gyro, 10_000)
         sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { sensors.registerListener(this, it, 20_000) }
@@ -148,6 +188,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onPause() {
         super.onPause()
+        handler.removeCallbacks(watchdog)
         holding = false
         buttons = 0
         mouse()
@@ -155,7 +196,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     }
 
     override fun onDestroy() {
-        hid?.let { it.unregisterApp(); adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, it) }
+        closeHid()
         super.onDestroy()
     }
 
@@ -197,7 +238,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.air_mouse_icon_rounded), "Logo", Modifier.size(36.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(status, color = Color.White, fontSize = 13.sp)
+                Text(status, color = Color.White, fontSize = 13.sp,
+                    modifier = Modifier.clickable { tries = 0; restartHid() })
             }
 
             if (host == null) {
