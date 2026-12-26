@@ -8,7 +8,7 @@
 
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="true" />
 
-    <application
+    <application android:icon="@drawable/air_mouse_icon_rounded"
         android:label="Air Mouse"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
